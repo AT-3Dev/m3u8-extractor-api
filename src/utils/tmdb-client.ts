@@ -13,9 +13,11 @@ export class TMDBClient {
       });
 
       const data = response.data;
+      const releaseDate = (type === 'movie' ? data.release_date : data.first_air_date) || '0000-00-00';
       return {
         title: type === 'movie' ? data.title : data.name,
-        release_date: type === 'movie' ? data.release_date : data.first_air_date,
+        year: parseInt(releaseDate.split('-')[0]),
+        release_date: releaseDate,
         original_language: data.original_language,
       };
     } catch (error) {

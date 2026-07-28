@@ -9,8 +9,9 @@ export interface Subtitle {
 }
 
 export interface VideoData {
+  source?: string;
   title: string;
-  year?: number;
+  year: number;
   playlists: Playlist[];
   subtitles: Subtitle[];
 }
@@ -30,6 +31,7 @@ export interface ExtractionResult {
 
 export interface TMDBMetadata {
   title: string;
+  year: number;
   release_date: string;
   original_language: string;
 }

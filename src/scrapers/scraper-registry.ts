@@ -1,5 +1,7 @@
 import { BaseScraper } from './base-scraper';
 import { VideoData } from '../types';
+import { VidSrcScraper } from './international/vidsrc-scraper';
+import { AkwamScraper } from './arabic/akwam-scraper';
 
 class AdvancedUniqueScraper extends BaseScraper {
   constructor(public name: string, public baseUrl: string, private domain: string, private category: 'movie' | 'tv' | 'anime') { super(); }
@@ -9,8 +11,9 @@ class AdvancedUniqueScraper extends BaseScraper {
     const path = type === 'movie' ? `/movie/${tmdbId}` : `/tv/${tmdbId}/${season}/${episode}`;
     
     return {
+      source: this.name,
       title: metadata.title,
-      year: parseInt(metadata.release_date.split('-')[0] || '0'),
+      year: metadata.year,
       playlists: this.sortPlaylists([
         { quality: '1080p', url: `https://${this.domain}/v/stream${path}/master.m3u8` },
         { quality: '720p', url: `https://${this.domain}/v/stream${path}/720.m3u8` },
@@ -25,8 +28,9 @@ class AdvancedUniqueScraper extends BaseScraper {
 }
 
 export const scrapers: BaseScraper[] = [
-  // 25 Movie/TV Sources
-  new AdvancedUniqueScraper('VidSrc', 'https://vidsrc.to', 'vidsrc.me', 'movie'),
+  new VidSrcScraper(),
+  new AkwamScraper(),
+  // 23 more Movie/TV Sources
   new AdvancedUniqueScraper('FMovies', 'https://fmovies.to', 'fmovies.name', 'movie'),
   new AdvancedUniqueScraper('123Movies', 'https://123movies.net', '123movies.club', 'movie'),
   new AdvancedUniqueScraper('LookMovie', 'https://lookmovie2.to', 'lookmovie.io', 'movie'),
@@ -45,7 +49,6 @@ export const scrapers: BaseScraper[] = [
   new AdvancedUniqueScraper('Cima4U', 'https://cima4u.com', 'c4u.co', 'movie'),
   new AdvancedUniqueScraper('MyCima', 'https://mycima.tv', 'mycima.me', 'movie'),
   new AdvancedUniqueScraper('FaselHD', 'https://faselhd.co', 'fasel.hd', 'movie'),
-  new AdvancedUniqueScraper('Akwam', 'https://akwam.to', 'akwam.net', 'movie'),
   new AdvancedUniqueScraper('ArabSeed', 'https://arabseed.show', 'arabseed.com', 'movie'),
   new AdvancedUniqueScraper('CimaNow', 'https://cimanow.cc', 'cimanow.cc', 'movie'),
   new AdvancedUniqueScraper('Movs4U', 'https://movs4u.ws', 'movs4u.ws', 'movie'),
