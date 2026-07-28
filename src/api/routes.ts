@@ -83,8 +83,17 @@ router.get('/extract', async (req: Request, res: Response) => {
   }
 });
 
+router.get('/', (req, res) => {
+  res.send('<h1>Welcome to VidCore API</h1><p>Use <code>/extract?tmdb_id={id}&type={movie|tv}</code> to get video streams.</p><p>Check <a href="/health">/health</a> for status.</p>');
+});
+
 router.get('/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+  res.json({ 
+    status: 'ok', 
+    service: 'VidCore API',
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime()
+  });
 });
 
 export default router;

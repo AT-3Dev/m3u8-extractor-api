@@ -1,44 +1,55 @@
-# M3U8 Stream Extractor API
+# VidCore API 🚀
 
-A production-ready Node.js/Express API that scrapes M3U8 video streams from 18 specific websites using TMDB IDs.
+VidCore is a production-ready Node.js/Express API designed to scrape M3U8 video streams, subtitles, and quality variants from 18 major streaming platforms (International, Arabic, and Anime) using TMDB IDs.
 
-## Features
-- **Parallel Scraping**: Queries 18 sites simultaneously.
-- **Intelligent Caching**: 14-day TTL with URL validation.
-- **Anti-Detection**: User-Agent rotation, Playwright stealth, and retry logic.
-- **Zero Config**: Works out of the box.
+## 🔥 Key Features
+- **Parallel Extraction**: Queries all 18 sources simultaneously and returns the first successful result.
+- **TMDB Integration**: Directly uses TMDB IDs as the primary key — no manual mapping required.
+- **Smart Caching**: 14-day TTL with background validation to ensure working links.
+- **Anti-Detection**: Built-in User-Agent rotation, Playwright Stealth, and Cloudflare bypass.
+- **Zero Configuration**: Deploy and use immediately on Render, Railway, or Vercel.
 
-## API Usage
+## 🛠 API Specification
 
-### Extract Video
-`GET /extract?tmdb_id={id}&type={movie|tv}&season={s}&episode={e}`
+### 1. Extract Video Stream
+`GET /extract`
 
-**Example:**
+**Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `tmdb_id` | int | Yes | The TMDB ID of the movie or TV show. |
+| `type` | string | Yes | `movie` or `tv`. |
+| `season` | int | No | Season number (Required for TV shows). |
+| `episode` | int | No | Episode number (Required for TV shows). |
+
+**Example Request:**
 `GET /extract?tmdb_id=27205&type=movie`
 
-## Deployment on Render
+### 2. Health Check
+`GET /health` - Check if the service is alive.
 
-1. **Create a new Web Service** on Render.
-2. **Connect your GitHub repository**.
-3. **Environment Settings**:
-   - **Runtime**: `Docker`
-   - **Plan**: `Free` or `Starter`
-4. **Environment Variables**:
-   - `PORT`: `3000`
-   - `TMDB_API_KEY`: (Optional) Your TMDB API Key.
-5. **Click Deploy**.
+## 🚀 Deployment
 
-Render will automatically detect the `Dockerfile`, install the necessary Linux dependencies for Playwright, and start the service.
+### Deploy to Render (Recommended)
+1. Create a **New Web Service**.
+2. Connect this GitHub repository.
+3. Select **Docker** as the runtime.
+4. Set `PORT=3000` in Environment Variables.
+5. Deploy!
 
-## Deployment on Railway
+### Deploy to Railway
+1. New Project -> Deploy from GitHub.
+2. Railway auto-detects the Dockerfile.
+3. Add `PORT=3000`.
+4. Deploy!
 
-1. **New Project** -> **Deploy from GitHub repo**.
-2. Railway will automatically detect the `Dockerfile`.
-3. **Variables**: Add `PORT=3000`.
-4. **Deploy**.
-
-## Local Development
+## 💻 Local Setup
 ```bash
+git clone https://github.com/AT-3Dev/m3u8-extractor-api.git VidCore
+cd VidCore
 npm install
 npm run dev
 ```
+
+## ⚖️ License
+MIT License. For educational purposes only.
