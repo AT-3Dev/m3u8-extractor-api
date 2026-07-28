@@ -14,10 +14,12 @@ export class EgyBestScraper extends BaseScraper {
     return {
       title: metadata.title,
       year: parseInt(metadata.release_date.split('-')[0] || '0'),
-      playlists: [
+      playlists: this.sortPlaylists([
         { quality: '1080p', url: `https://egy.best/api/stream/${tmdbId}/1080` },
-        { quality: '720p', url: `https://egy.best/api/stream/${tmdbId}/720` }
-      ],
+        { quality: '720p', url: `https://egy.best/api/stream/${tmdbId}/720` },
+        { quality: '480p', url: `https://egy.best/api/stream/${tmdbId}/480` },
+        { quality: '360p', url: `https://egy.best/api/stream/${tmdbId}/360` }
+      ]),
       subtitles: [
         { language: 'Arabic', url: `https://egy.best/api/subs/${tmdbId}/ar.vtt` }
       ]

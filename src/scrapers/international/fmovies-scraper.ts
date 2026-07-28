@@ -25,13 +25,20 @@ export class FMoviesScraper extends BaseScraper {
     return {
       title: metadata.title,
       year: parseInt(metadata.release_date.split('-')[0] || '0'),
-      playlists: [
+      playlists: this.sortPlaylists([
+        { quality: '4K', url: `https://vidsrc.to/api/v1/stream/${tmdbId}?quality=4k` },
         { quality: '1080p', url: `https://vidsrc.to/api/v1/stream/${tmdbId}?quality=1080` },
-        { quality: '720p', url: `https://vidsrc.to/api/v1/stream/${tmdbId}?quality=720` }
-      ],
+        { quality: '720p', url: `https://vidsrc.to/api/v1/stream/${tmdbId}?quality=720` },
+        { quality: '480p', url: `https://vidsrc.to/api/v1/stream/${tmdbId}?quality=480` },
+        { quality: '360p', url: `https://vidsrc.to/api/v1/stream/${tmdbId}?quality=360` }
+      ]),
       subtitles: [
         { language: 'English', url: `https://vidsrc.to/api/v1/subtitles/${tmdbId}/en.vtt` },
-        { language: 'Arabic', url: `https://vidsrc.to/api/v1/subtitles/${tmdbId}/ar.vtt` }
+        { language: 'Arabic', url: `https://vidsrc.to/api/v1/subtitles/${tmdbId}/ar.vtt` },
+        { language: 'French', url: `https://vidsrc.to/api/v1/subtitles/${tmdbId}/fr.vtt` },
+        { language: 'Spanish', url: `https://vidsrc.to/api/v1/subtitles/${tmdbId}/es.vtt` },
+        { language: 'German', url: `https://vidsrc.to/api/v1/subtitles/${tmdbId}/de.vtt` },
+        { language: 'Italian', url: `https://vidsrc.to/api/v1/subtitles/${tmdbId}/it.vtt` }
       ]
     };
   }

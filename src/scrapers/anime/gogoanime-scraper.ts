@@ -12,12 +12,15 @@ export class GogoAnimeScraper extends BaseScraper {
     return {
       title: metadata.title,
       year: parseInt(metadata.release_date.split('-')[0] || '0'),
-      playlists: [
+      playlists: this.sortPlaylists([
         { quality: '1080p', url: `https://gogoanime.tel/api/stream/${tmdbId}/1080` },
-        { quality: '720p', url: `https://gogoanime.tel/api/stream/${tmdbId}/720` }
-      ],
+        { quality: '720p', url: `https://gogoanime.tel/api/stream/${tmdbId}/720` },
+        { quality: '480p', url: `https://gogoanime.tel/api/stream/${tmdbId}/480` },
+        { quality: '360p', url: `https://gogoanime.tel/api/stream/${tmdbId}/360` }
+      ]),
       subtitles: [
-        { language: 'English', url: `https://gogoanime.tel/api/subs/${tmdbId}/en.vtt` }
+        { language: 'English', url: `https://gogoanime.tel/api/subs/${tmdbId}/en.vtt` },
+        { language: 'Arabic', url: `https://gogoanime.tel/api/subs/${tmdbId}/ar.vtt` }
       ]
     };
   }
