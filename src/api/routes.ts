@@ -111,15 +111,23 @@ router.get('/extract', async (req: Request, res: Response) => {
 
         if (primaryUrl && !seenUrls.has(primaryUrl)) {
           seenUrls.add(primaryUrl);
+          
+          // Beast Mode: Auto-Proxying for 100% Playback in any App
+          const proxyBase = `${req.protocol}://${req.get('host')}/proxy`;
+          const proxiedPlaylists = cleanedPlaylists.map(p => ({
+            ...p,
+            url: `${proxyBase}?url=${encodeURIComponent(p.url)}`
+          }));
+
           uniqueSources.push({
             name: scraperName,
             rank: uniqueSources.length + 1,
             is_premium: uniqueSources.length === 0,
-            quality_best: cleanedPlaylists[0]?.quality || 'Unknown',
+            quality_best: proxiedPlaylists[0]?.quality || 'Unknown',
             data: {
               title: data.title,
               year: data.year || 0,
-              playlists: cleanedPlaylists,
+              playlists: proxiedPlaylists,
               subtitles: data.subtitles
             }
           });
