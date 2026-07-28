@@ -5,6 +5,7 @@ import { ExtractionResult, VideoData } from '../types';
 import { tmdbClient } from '../utils/tmdb-client';
 import { M3U8Generator } from '../parsers/m3u8-parser';
 import { LinkValidator } from '../utils/link-validator';
+import { getPlayerHtml } from './player';
 import logger from '../utils/logger';
 import pLimit from 'p-limit';
 import axios from 'axios';
@@ -165,6 +166,33 @@ router.get('/', (req, res) => {
       <p style="margin-top: 20px; color: #38bdf8;">Status: Operational | Level: Beast</p>
     </div>
   `);
+});
+
+// Web Player: View the video directly in the browser
+router.get('/play', (req: Request, res: Response) => {
+  const url = req.query.url as string;
+  const title = req.query.title as string || 'VidCore Stream';
+  if (!url) return res.status(400).send('URL required');
+  res.send(getPlayerHtml(url, title));
+});
+
+// HLS Proxy: Bypass CORS and Referer restrictions
+router.get('/proxy', async (req: Request, res: Response) => {
+  const url = req.query.url as string;
+  if (!url) return res.status(400).send('URL required');
+
+  try {
+    const response = await axios.get(url, {
+      responseType: 'stream',
+      headers: {
+        'User-Agent': 'Mozilla/5.0',
+        'Referer': new URL(url).origin
+      }
+    });
+    response.data.pipe(res);
+  } catch (error) {
+    res.status(500).send('Proxy failed');
+  }
 });
 
 router.get('/health', (req, res) => {
