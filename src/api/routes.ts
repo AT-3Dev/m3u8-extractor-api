@@ -4,6 +4,7 @@ import { cacheManager } from '../cache/cache-manager';
 import { ExtractionResult, VideoData } from '../types';
 import { tmdbClient } from '../utils/tmdb-client';
 import { M3U8Generator } from '../parsers/m3u8-parser';
+import { LinkValidator } from '../utils/link-validator';
 import logger from '../utils/logger';
 import pLimit from 'p-limit';
 import axios from 'axios';
@@ -93,13 +94,25 @@ router.get('/extract', async (req: Request, res: Response) => {
       .map(r => r.value);
 
     if (successful.length > 0) {
-      // Beast Mode: Deduplication Engine
+      // Beast Mode: Deduplication & Validation Engine
       const uniqueSources: any[] = [];
       const seenUrls = new Set<string>();
 
-      successful.forEach((data, index) => {
-        // Use a more flexible unique check: name + primary URL
-        const scraperName = scrapers[index]?.name || 'Unknown';
+      // Validate all successful results in parallel
+      const validatedResults = await Promise.all(
+        successful.map(async (data, index) => {
+          const validPlaylists = await LinkValidator.filterValidLinks(data.playlists);
+          if (validPlaylists.length > 0) {
+            return { ...data, playlists: validPlaylists, originalIndex: index };
+          }
+          return null;
+        })
+      );
+
+      const filteredResults = validatedResults.filter(r => r !== null);
+
+      filteredResults.forEach((data: any) => {
+        const scraperName = scrapers[data.originalIndex]?.name || 'Unknown';
         const primaryUrl = data.playlists[0]?.url;
         const uniqueKey = `${scraperName}-${primaryUrl}`;
 
@@ -108,7 +121,7 @@ router.get('/extract', async (req: Request, res: Response) => {
           uniqueSources.push({
             name: scraperName,
             rank: uniqueSources.length + 1,
-            is_premium: index === 0, // Mark first as premium/high-quality
+            is_premium: uniqueSources.length === 0,
             quality_best: data.playlists[0]?.quality || 'Unknown',
             data: {
               title: data.title,
