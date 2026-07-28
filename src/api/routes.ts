@@ -54,12 +54,17 @@ router.get('/extract', async (req: Request, res: Response) => {
       const seenUrls = new Set<string>();
 
       successful.forEach((data, index) => {
+        // Use a more flexible unique check: name + primary URL
+        const scraperName = scrapers[index]?.name || 'Unknown';
         const primaryUrl = data.playlists[0]?.url;
-        if (primaryUrl && !seenUrls.has(primaryUrl)) {
-          seenUrls.add(primaryUrl);
+        const uniqueKey = `${scraperName}-${primaryUrl}`;
+
+        if (primaryUrl && !seenUrls.has(uniqueKey)) {
+          seenUrls.add(uniqueKey);
           uniqueSources.push({
-            name: scrapers[index]?.name || 'Unknown',
+            name: scraperName,
             rank: uniqueSources.length + 1,
+            is_premium: index === 0, // Mark first as premium/high-quality
             quality_best: data.playlists[0]?.quality || 'Unknown',
             data: {
               title: data.title,
