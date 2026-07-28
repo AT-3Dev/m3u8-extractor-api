@@ -98,29 +98,31 @@ router.get('/extract', async (req: Request, res: Response) => {
       const uniqueSources: any[] = [];
       const seenUrls = new Set<string>();
 
-      // Beast Mode: High-Velocity Aggregation (Optimized for 37+ sources)
-      // Returning all 37 sources as requested to ensure maximum variety
-      successful.forEach((data, index) => {
-        const scraperName = scrapers[index]?.name || 'Unknown';
-        const primaryUrl = data.playlists[0]?.url;
-        const uniqueKey = `${scraperName}-${primaryUrl}`;
+      // Beast Mode: Precision Aggregation & Deduplication
+      for (let i = 0; i < successful.length; i++) {
+        const data = successful[i]!;
+        const scraperName = scrapers[i]?.name || 'Unknown';
+        
+        // Clean and Deduplicate Playlists within this source
+        const cleanedPlaylists = await LinkValidator.filterAndClean(data.playlists);
+        const primaryUrl = cleanedPlaylists[0]?.url;
 
-        if (primaryUrl && !seenUrls.has(uniqueKey)) {
-          seenUrls.add(uniqueKey);
+        if (primaryUrl && !seenUrls.has(primaryUrl)) {
+          seenUrls.add(primaryUrl);
           uniqueSources.push({
             name: scraperName,
             rank: uniqueSources.length + 1,
             is_premium: uniqueSources.length === 0,
-            quality_best: data.playlists[0]?.quality || 'Unknown',
+            quality_best: cleanedPlaylists[0]?.quality || 'Unknown',
             data: {
               title: data.title,
               year: data.year || 0,
-              playlists: data.playlists,
+              playlists: cleanedPlaylists,
               subtitles: data.subtitles
             }
           });
         }
-      });
+      }
 
       if (uniqueSources.length > 0) {
         cacheManager.set(cacheKey, uniqueSources[0].data);
