@@ -4,44 +4,61 @@ export const getPlayerHtml = (url: string, title: string) => `
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VidCore Premium Player - ${title}</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/video.js/8.10.0/video-js.min.css" rel="stylesheet" />
+    <title>VidCore Ultra Player - ${title}</title>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
     <style>
-        :root { --primary: #e50914; --bg: #000; --text: #fff; }
-        body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
-        .header { padding: 20px 40px; background: linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, transparent 100%); position: absolute; width: 100%; z-index: 10; }
-        .logo { color: var(--primary); font-size: 24px; font-weight: bold; text-transform: uppercase; letter-spacing: 2px; }
-        .player-wrapper { height: 100vh; width: 100vw; display: flex; align-items: center; justify-content: center; background: #000; }
-        .video-js { width: 100% !important; height: 100% !important; }
-        .vjs-big-play-centered .vjs-big-play-button { background-color: var(--primary); border-color: var(--primary); border-radius: 50%; width: 80px; height: 80px; line-height: 80px; margin-top: -40px; margin-left: -40px; }
-        .info-overlay { position: absolute; bottom: 40px; left: 40px; z-index: 10; pointer-events: none; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
-        .info-overlay h1 { font-size: 32px; margin: 0; }
-        .info-overlay p { color: #aaa; margin: 5px 0; }
+        body { margin: 0; background: #000; color: #fff; font-family: sans-serif; overflow: hidden; }
+        .container { width: 100vw; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        video { width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; }
+        .overlay { position: absolute; top: 20px; left: 20px; z-index: 10; background: rgba(0,0,0,0.5); padding: 10px 20px; border-radius: 5px; border-left: 4px solid #e50914; }
+        .status { position: absolute; bottom: 20px; right: 20px; font-size: 12px; color: #666; }
     </style>
 </head>
 <body>
-    <div class="header">
-        <div class="logo">VidCore</div>
+    <div class="overlay">
+        <div style="color: #e50914; font-weight: bold; font-size: 20px;">VidCore Titan</div>
+        <div style="font-size: 14px; margin-top: 5px;">${title}</div>
     </div>
-    <div class="player-wrapper">
-        <video id="vidcore-player" class="video-js vjs-default-skin vjs-big-play-centered" controls preload="auto">
-            <source src="${url}" type="application/x-mpegURL">
-        </video>
+    <div class="container">
+        <video id="video" controls autoplay></video>
     </div>
-    <div class="info-overlay">
-        <h1>${title}</h1>
-        <p>Streaming in High Definition | Powered by VidCore Titan</p>
-    </div>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/video.js/8.10.0/video.min.js"></script>
+    <div class="status">Engine: HLS.js | Mode: Titan v2.5</div>
     <script>
-        const player = videojs('vidcore-player', {
-            fluid: true,
-            playbackRates: [0.5, 1, 1.5, 2],
-            controlBar: { children: [ 'playToggle', 'volumePanel', 'currentTimeDisplay', 'timeDivider', 'durationDisplay', 'progressControl', 'liveDisplay', 'remainingTimeDisplay', 'customControlSpacer', 'playbackRateMenuButton', 'chaptersButton', 'descriptionsButton', 'subsCapsButton', 'audioTrackButton', 'fullscreenToggle' ] }
-        });
-        player.on('error', function() {
-            console.log('Player Error: Attempting to repair stream...');
-        });
+        const video = document.getElementById('video');
+        const videoSrc = '${url}';
+        if (Hls.isSupported()) {
+            const hls = new Hls({
+                enableWorker: true,
+                lowLatencyMode: true,
+            });
+            hls.loadSource(videoSrc);
+            hls.attachMedia(video);
+            hls.on(Hls.Events.MANIFEST_PARSED, function() {
+                video.play();
+            });
+            hls.on(Hls.Events.ERROR, function (event, data) {
+                if (data.fatal) {
+                    switch (data.type) {
+                        case Hls.ErrorTypes.NETWORK_ERROR:
+                            console.log("Fatal network error encountered, try to recover");
+                            hls.startLoad();
+                            break;
+                        case Hls.ErrorTypes.MEDIA_ERROR:
+                            console.log("Fatal media error encountered, try to recover");
+                            hls.recoverMediaError();
+                            break;
+                        default:
+                            hls.destroy();
+                            break;
+                    }
+                }
+            });
+        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            video.src = videoSrc;
+            video.addEventListener('loadedmetadata', function() {
+                video.play();
+            });
+        }
     </script>
 </body>
 </html>

@@ -205,13 +205,21 @@ router.get('/proxy', async (req: Request, res: Response) => {
     const response = await axios.get(url, {
       responseType: 'stream',
       headers: {
-        'User-Agent': 'Mozilla/5.0',
-        'Referer': new URL(url).origin
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Referer': new URL(url).origin,
+        'Origin': new URL(url).origin,
+        'Accept': '*/*',
       }
     });
+    
+    // Set proper HLS headers
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Content-Type', 'application/x-mpegURL');
+    
     response.data.pipe(res);
   } catch (error) {
-    res.status(500).send('Proxy failed');
+    logger.error(`[Proxy] Failed for ${url}: ${error instanceof Error ? error.message : 'Unknown'}`);
+    res.status(500).send('Proxy failed to fetch the stream');
   }
 });
 
