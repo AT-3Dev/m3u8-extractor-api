@@ -37,17 +37,14 @@ router.get('/extract', async (req: Request, res: Response) => {
 
   try {
     // Run all scrapers in parallel
-    const results = await Promise.allSettled(
-      scrapers.map(scraper => 
+    const results: VideoData[] = await Promise.race([
+      ...scrapers.map(scraper => 
         limit(() => scraper.search(tmdb_id, type, season, episode))
-      )
-    );
+      ),
+      new Promise<VideoData>((_, reject) => setTimeout(() => reject(new Error('Timeout')), 15000))
+    ]).then(res => [res]).catch(() => []);
 
-    const successful = results
-      .filter((r): r is PromiseFulfilledResult<VideoData> => r.status === 'fulfilled')
-      .map(r => r.value);
-
-    const bestResult = successful[0];
+    const bestResult = results[0];
     if (bestResult) {
       cacheManager.set(cacheKey, bestResult);
 
