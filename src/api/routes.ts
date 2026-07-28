@@ -2,11 +2,55 @@ import { Router, Request, Response } from 'express';
 import { scrapers } from '../scrapers/scraper-registry';
 import { cacheManager } from '../cache/cache-manager';
 import { ExtractionResult, VideoData } from '../types';
+import { tmdbClient } from '../utils/tmdb-client';
+import { M3U8Generator } from '../parsers/m3u8-parser';
 import logger from '../utils/logger';
 import pLimit from 'p-limit';
+import axios from 'axios';
 
 const router = Router();
 const limit = pLimit(10); // Beast Mode: Increased concurrency
+
+// Discovery API: Search for movies/TV shows by title
+router.get('/search', async (req: Request, res: Response) => {
+  const query = req.query.q as string;
+  if (!query) return res.status(400).json({ success: false, error: 'Search query required' });
+
+  try {
+    const response = await axios.get(`https://api.themoviedb.org/3/search/multi`, {
+      params: { 
+        api_key: process.env.TMDB_API_KEY || '8d6d91941230817f7807d643736e8a74',
+        query 
+      }
+    });
+    res.json({ success: true, results: response.data.results });
+  } catch (error) {
+    res.status(500).json({ success: false, error: 'Search failed' });
+  }
+});
+
+// Master Playlist API: Returns a single M3U8 link that aggregates all sources
+router.get('/master.m3u8', async (req: Request, res: Response) => {
+  const tmdb_id = parseInt(req.query.tmdb_id as string);
+  const type = req.query.type as 'movie' | 'tv';
+  
+  if (!tmdb_id || !type) return res.status(400).send('Missing params');
+
+  try {
+    const results = await Promise.allSettled(scrapers.map(s => s.search(tmdb_id, type)));
+    const successful = results
+      .filter((r): r is PromiseFulfilledResult<VideoData> => r.status === 'fulfilled')
+      .map(r => r.value);
+
+    const sources = successful.map((data, index) => ({ name: scrapers[index]?.name, data }));
+    const masterM3U8 = M3U8Generator.generateMasterPlaylist(sources);
+    
+    res.setHeader('Content-Type', 'application/x-mpegURL');
+    res.send(masterM3U8);
+  } catch (error) {
+    res.status(500).send('Failed to generate master playlist');
+  }
+});
 
 router.get('/extract', async (req: Request, res: Response) => {
   const startTime = Date.now();
