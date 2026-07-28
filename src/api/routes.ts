@@ -5,6 +5,7 @@ import { ExtractionResult, VideoData } from '../types';
 import { tmdbClient } from '../utils/tmdb-client';
 import { M3U8Generator } from '../parsers/m3u8-parser';
 import { LinkValidator } from '../utils/link-validator';
+import { M3U8Rewriter } from '../utils/m3u8-rewriter';
 import { getPlayerHtml } from './player';
 import logger from '../utils/logger';
 import pLimit from 'p-limit';
@@ -203,20 +204,19 @@ router.get('/proxy', async (req: Request, res: Response) => {
 
   try {
     const response = await axios.get(url, {
-      responseType: 'stream',
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Referer': new URL(url).origin,
         'Origin': new URL(url).origin,
-        'Accept': '*/*',
       }
     });
     
-    // Set proper HLS headers
+    const proxyBase = `${req.protocol}://${req.get('host')}/proxy`;
+    const rewrittenM3U8 = M3U8Rewriter.rewrite(response.data, url, proxyBase);
+    
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Content-Type', 'application/x-mpegURL');
-    
-    response.data.pipe(res);
+    res.send(rewrittenM3U8);
   } catch (error) {
     logger.error(`[Proxy] Failed for ${url}: ${error instanceof Error ? error.message : 'Unknown'}`);
     res.status(500).send('Proxy failed to fetch the stream');
