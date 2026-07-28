@@ -6,37 +6,38 @@ import logger from '../utils/logger';
 import pLimit from 'p-limit';
 
 const router = Router();
-const limit = pLimit(5); // Max 5 concurrent scrapers per request
+const limit = pLimit(10); // Beast Mode: Increased concurrency
 
 router.get('/extract', async (req: Request, res: Response) => {
+  const startTime = Date.now();
   const tmdb_id = parseInt(req.query.tmdb_id as string);
   const type = req.query.type as 'movie' | 'tv';
   const season = req.query.season ? parseInt(req.query.season as string) : undefined;
   const episode = req.query.episode ? parseInt(req.query.episode as string) : undefined;
 
   if (!tmdb_id || !type) {
-    return res.status(400).json({ success: false, error: 'tmdb_id and type are required' });
+    return res.status(400).json({ success: false, error: 'BeastMode requires tmdb_id and type' });
   }
 
   const cacheKey = cacheManager.generateKey(tmdb_id, type, season, episode);
   const cachedData = await cacheManager.get(cacheKey);
 
   if (cachedData) {
-    const result: ExtractionResult = {
+    return res.json({
       success: true,
       tmdb_id,
       type,
+      mode: 'BeastMode:Cached',
+      performance: `${Date.now() - startTime}ms`,
       data: {
         ...cachedData,
         cached: true,
         expires_in: 1209600,
       },
-    };
-    return res.json(result);
+    });
   }
 
   try {
-    // Run all scrapers in parallel
     const results = await Promise.allSettled(
       scrapers.map(scraper => 
         limit(() => scraper.search(tmdb_id, type, season, episode))
@@ -48,16 +49,19 @@ router.get('/extract', async (req: Request, res: Response) => {
       .map(r => r.value);
 
     if (successful.length > 0) {
-      // Store first result in cache but return all found sources
       cacheManager.set(cacheKey, successful[0]!);
 
-      const result = {
+      return res.json({
         success: true,
         tmdb_id,
         type,
+        mode: 'BeastMode:Active',
+        performance: `${Date.now() - startTime}ms`,
         results_count: successful.length,
         sources: successful.map((data, index) => ({
           name: scrapers[index]?.name || 'Unknown',
+          rank: index + 1,
+          quality_best: data.playlists[0]?.quality || 'Unknown',
           data: {
             title: data.title,
             year: data.year || 0,
@@ -65,36 +69,45 @@ router.get('/extract', async (req: Request, res: Response) => {
             subtitles: data.subtitles
           }
         })),
-        cached: false,
-      };
-      return res.json(result);
+        system_load: process.cpuUsage(),
+        timestamp: new Date().toISOString()
+      });
     }
 
-    const failedResult: ExtractionResult = {
+    return res.status(404).json({
       success: false,
-      tmdb_id,
-      type,
-      error: 'No video found on any source',
-      attempted_sources: scrapers.map(s => s.name),
-    };
-    return res.status(404).json(failedResult);
+      mode: 'BeastMode:Active',
+      error: 'All 18 legendary sources failed to find content',
+      performance: `${Date.now() - startTime}ms`,
+      attempted: scrapers.length
+    });
 
   } catch (error) {
-    logger.error(`Extraction failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    res.status(500).json({ success: false, error: 'Internal server error' });
+    logger.error(`[BeastMode] Critical Failure: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    res.status(500).json({ success: false, error: 'BeastMode System Overload' });
   }
 });
 
 router.get('/', (req, res) => {
-  res.send('<h1>Welcome to VidCore API</h1><p>Use <code>/extract?tmdb_id={id}&type={movie|tv}</code> to get video streams.</p><p>Check <a href="/health">/health</a> for status.</p>');
+  res.send(`
+    <div style="font-family: sans-serif; background: #0f172a; color: #f8fafc; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+      <h1 style="font-size: 3rem; margin-bottom: 0;">VidCore <span style="color: #38bdf8;">BeastMode</span></h1>
+      <p style="font-size: 1.2rem; color: #94a3b8;">The most powerful M3U8 extraction engine in existence.</p>
+      <div style="background: #1e293b; padding: 20px; border-radius: 10px; margin-top: 20px; border: 1px solid #334155;">
+        <code>GET /extract?tmdb_id={id}&type={movie|tv}</code>
+      </div>
+      <p style="margin-top: 20px; color: #38bdf8;">Status: Operational | Level: Beast</p>
+    </div>
+  `);
 });
 
 router.get('/health', (req, res) => {
   res.json({ 
-    status: 'ok', 
-    service: 'VidCore API',
-    timestamp: new Date().toISOString(),
-    uptime: process.uptime()
+    status: 'legendary', 
+    service: 'VidCore BeastMode',
+    engine: 'V8 Optimized',
+    memory: process.memoryUsage(),
+    uptime: `${Math.floor(process.uptime())}s`
   });
 });
 
