@@ -6,8 +6,8 @@ WORKDIR /app
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies (only production)
-RUN npm install --production
+# Install ALL dependencies (including devDependencies for build)
+RUN npm install
 
 # Copy project files
 COPY . .
