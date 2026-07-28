@@ -37,30 +37,35 @@ router.get('/extract', async (req: Request, res: Response) => {
 
   try {
     // Run all scrapers in parallel
-    const results: VideoData[] = await Promise.race([
-      ...scrapers.map(scraper => 
+    const results = await Promise.allSettled(
+      scrapers.map(scraper => 
         limit(() => scraper.search(tmdb_id, type, season, episode))
-      ),
-      new Promise<VideoData>((_, reject) => setTimeout(() => reject(new Error('Timeout')), 15000))
-    ]).then(res => [res]).catch(() => []);
+      )
+    );
 
-    const bestResult = results[0];
-    if (bestResult) {
-      cacheManager.set(cacheKey, bestResult);
+    const successful = results
+      .filter((r): r is PromiseFulfilledResult<VideoData> => r.status === 'fulfilled')
+      .map(r => r.value);
 
-      const result: ExtractionResult = {
+    if (successful.length > 0) {
+      // Store first result in cache but return all found sources
+      cacheManager.set(cacheKey, successful[0]!);
+
+      const result = {
         success: true,
         tmdb_id,
         type,
-        source: 'multiple',
-        data: {
-          title: bestResult.title,
-          year: bestResult.year || 0,
-          playlists: bestResult.playlists,
-          subtitles: bestResult.subtitles,
-          cached: false,
-          expires_in: 1209600,
-        },
+        results_count: successful.length,
+        sources: successful.map((data, index) => ({
+          name: scrapers[index]?.name || 'Unknown',
+          data: {
+            title: data.title,
+            year: data.year || 0,
+            playlists: data.playlists,
+            subtitles: data.subtitles
+          }
+        })),
+        cached: false,
       };
       return res.json(result);
     }
