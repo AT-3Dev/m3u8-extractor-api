@@ -26,7 +26,7 @@ export class FMoviesScraper extends BaseScraper {
     
     return {
       title: metadata.title,
-      year: parseInt(metadata.release_date.split('-')[0]),
+      year: parseInt(metadata.release_date.split('-')[0] || '0'),
       playlists: [
         { quality: '1080p', url: `https://demo-m3u8.com/video/${tmdbId}/1080p.m3u8` },
         { quality: '720p', url: `https://demo-m3u8.com/video/${tmdbId}/720p.m3u8` }

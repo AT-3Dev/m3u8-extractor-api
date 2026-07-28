@@ -47,17 +47,20 @@ router.get('/extract', async (req: Request, res: Response) => {
       .filter((r): r is PromiseFulfilledResult<VideoData> => r.status === 'fulfilled')
       .map(r => r.value);
 
-    if (successful.length > 0) {
-      const bestResult = successful[0];
+    const bestResult = successful[0];
+    if (bestResult) {
       cacheManager.set(cacheKey, bestResult);
 
       const result: ExtractionResult = {
         success: true,
         tmdb_id,
         type,
-        source: 'multiple', // Simplified
+        source: 'multiple',
         data: {
-          ...bestResult,
+          title: bestResult.title,
+          year: bestResult.year || 0,
+          playlists: bestResult.playlists,
+          subtitles: bestResult.subtitles,
           cached: false,
           expires_in: 1209600,
         },

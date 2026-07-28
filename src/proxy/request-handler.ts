@@ -10,7 +10,7 @@ const USER_AGENTS = [
 
 export class RequestHandler {
   static getRandomUserAgent(): string {
-    return USER_AGENTS[Math.floor(Math.random() * USER_AGENTS.length)];
+    return USER_AGENTS[Math.floor(Math.random() * USER_AGENTS.length)] || USER_AGENTS[0]!;
   }
 
   static async fetch(url: string, options: AxiosRequestConfig = {}, maxRetries = 3): Promise<any> {
