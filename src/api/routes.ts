@@ -157,14 +157,34 @@ router.get('/extract', async (req: Request, res: Response) => {
 
 router.get('/', (req, res) => {
   res.send(`
-    <div style="font-family: sans-serif; background: #0f172a; color: #f8fafc; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-      <h1 style="font-size: 3rem; margin-bottom: 0;">VidCore <span style="color: #38bdf8;">BeastMode</span></h1>
-      <p style="font-size: 1.2rem; color: #94a3b8;">The most powerful M3U8 extraction engine in existence.</p>
-      <div style="background: #1e293b; padding: 20px; border-radius: 10px; margin-top: 20px; border: 1px solid #334155;">
-        <code>GET /extract?tmdb_id={id}&type={movie|tv}</code>
-      </div>
-      <p style="margin-top: 20px; color: #38bdf8;">Status: Operational | Level: Beast</p>
-    </div>
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>VidCore API - Next Gen Extraction</title>
+        <style>
+            body { background: #000; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+            .container { text-align: center; border: 1px solid #333; padding: 40px; border-radius: 20px; background: #050505; box-shadow: 0 0 50px rgba(229, 9, 20, 0.1); }
+            h1 { font-size: 4rem; margin: 0; color: #e50914; text-transform: uppercase; letter-spacing: 5px; }
+            p { color: #888; font-size: 1.2rem; margin-top: 10px; }
+            .badge { background: #e50914; color: #fff; padding: 5px 15px; border-radius: 5px; font-weight: bold; margin-top: 20px; display: inline-block; }
+            .endpoints { margin-top: 40px; text-align: left; background: #111; padding: 20px; border-radius: 10px; border: 1px solid #222; }
+            code { color: #00ff00; }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1>VidCore</h1>
+            <p>The Ultimate M3U8 Extraction Empire</p>
+            <div class="badge">Titan Edition v2.0</div>
+            <div class="endpoints">
+                <div><code>GET /extract?tmdb_id={id}&type={movie|tv}</code></div>
+                <div style="margin-top:10px"><code>GET /play?url={m3u8_url}&title={name}</code></div>
+                <div style="margin-top:10px"><code>GET /search?q={query}</code></div>
+            </div>
+        </div>
+    </body>
+    </html>
   `);
 });
 
