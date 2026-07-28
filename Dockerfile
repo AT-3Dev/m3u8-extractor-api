@@ -1,22 +1,22 @@
-# Use official Playwright image
-FROM mcr.microsoft.com/playwright:v1.45.0-jammy
+# Use lightweight Node.js image
+FROM node:20-slim
 
 WORKDIR /app
 
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies (clean install)
-RUN npm install
+# Install dependencies (only production)
+RUN npm install --production
 
-# Copy the rest of the application
+# Copy project files
 COPY . .
 
-# Build the TypeScript application
+# Build TypeScript
 RUN npm run build
 
-# Expose the port
+# Expose port
 EXPOSE 3000
 
-# Start the application
+# Start the server
 CMD ["node", "dist/index.js"]

@@ -211,19 +211,28 @@ router.get('/proxy', async (req: Request, res: Response) => {
   if (!url) return res.status(400).send('URL required');
 
   try {
+    const isSegment = url.endsWith('.ts') || url.includes('.ts?');
+    
     const response = await axios.get(url, {
+      responseType: isSegment ? 'stream' : 'text',
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Referer': new URL(url).origin,
         'Origin': new URL(url).origin,
       },
-      timeout: 10000 // Beast Mode: 10s timeout
+      timeout: 15000
     });
     
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    
+    if (isSegment) {
+      res.setHeader('Content-Type', 'video/MP2T');
+      return response.data.pipe(res);
+    }
+
     const proxyBase = `${req.protocol}://${req.get('host')}/proxy`;
     const rewrittenM3U8 = M3U8Rewriter.rewrite(response.data, url, proxyBase);
     
-    res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Content-Type', 'application/x-mpegURL');
     res.send(rewrittenM3U8);
   } catch (error) {

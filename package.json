@@ -23,8 +23,7 @@
     "helmet": "^7.1.0",
     "lru-cache": "^10.2.2",
     "p-limit": "3.1.0",
-    "playwright": "^1.45.0",
-    "playwright-stealth": "^0.0.1",
+
     "winston": "^3.13.0"
   },
   "devDependencies": {
