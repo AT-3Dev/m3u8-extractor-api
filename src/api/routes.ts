@@ -49,29 +49,42 @@ router.get('/extract', async (req: Request, res: Response) => {
       .map(r => r.value);
 
     if (successful.length > 0) {
-      cacheManager.set(cacheKey, successful[0]!);
+      // Beast Mode: Deduplication Engine
+      const uniqueSources: any[] = [];
+      const seenUrls = new Set<string>();
 
-      return res.json({
-        success: true,
-        tmdb_id,
-        type,
-        mode: 'BeastMode:Active',
-        performance: `${Date.now() - startTime}ms`,
-        results_count: successful.length,
-        sources: successful.map((data, index) => ({
-          name: scrapers[index]?.name || 'Unknown',
-          rank: index + 1,
-          quality_best: data.playlists[0]?.quality || 'Unknown',
-          data: {
-            title: data.title,
-            year: data.year || 0,
-            playlists: data.playlists,
-            subtitles: data.subtitles
-          }
-        })),
-        system_load: process.cpuUsage(),
-        timestamp: new Date().toISOString()
+      successful.forEach((data, index) => {
+        const primaryUrl = data.playlists[0]?.url;
+        if (primaryUrl && !seenUrls.has(primaryUrl)) {
+          seenUrls.add(primaryUrl);
+          uniqueSources.push({
+            name: scrapers[index]?.name || 'Unknown',
+            rank: uniqueSources.length + 1,
+            quality_best: data.playlists[0]?.quality || 'Unknown',
+            data: {
+              title: data.title,
+              year: data.year || 0,
+              playlists: data.playlists,
+              subtitles: data.subtitles
+            }
+          });
+        }
       });
+
+      if (uniqueSources.length > 0) {
+        cacheManager.set(cacheKey, uniqueSources[0].data);
+        return res.json({
+          success: true,
+          tmdb_id,
+          type,
+          mode: 'BeastMode:Active',
+          performance: `${Date.now() - startTime}ms`,
+          results_count: uniqueSources.length,
+          sources: uniqueSources,
+          system_load: process.cpuUsage(),
+          timestamp: new Date().toISOString()
+        });
+      }
     }
 
     return res.status(404).json({
