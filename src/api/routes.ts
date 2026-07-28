@@ -98,21 +98,10 @@ router.get('/extract', async (req: Request, res: Response) => {
       const uniqueSources: any[] = [];
       const seenUrls = new Set<string>();
 
-      // Validate all successful results in parallel
-      const validatedResults = await Promise.all(
-        successful.map(async (data, index) => {
-          const validPlaylists = await LinkValidator.filterValidLinks(data.playlists);
-          if (validPlaylists.length > 0) {
-            return { ...data, playlists: validPlaylists, originalIndex: index };
-          }
-          return null;
-        })
-      );
-
-      const filteredResults = validatedResults.filter(r => r !== null);
-
-      filteredResults.forEach((data: any) => {
-        const scraperName = scrapers[data.originalIndex]?.name || 'Unknown';
+      // Beast Mode: High-Velocity Aggregation (Optimized for 37+ sources)
+      // Returning all 37 sources as requested to ensure maximum variety
+      successful.forEach((data, index) => {
+        const scraperName = scrapers[index]?.name || 'Unknown';
         const primaryUrl = data.playlists[0]?.url;
         const uniqueKey = `${scraperName}-${primaryUrl}`;
 
